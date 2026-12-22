@@ -1,11 +1,28 @@
 """按剧本里的方位描写画示意平面图，输出 SVG，再用 Chrome 截成 PNG。"""
-import os, subprocess, sys
+import colorsys, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 
 FONT = "Microsoft YaHei, PingFang SC, sans-serif"
+TITLE_FONT = "Noto Serif SC, Source Han Serif SC, SimSun, serif"
 WALL = "#3a3a3a"
+
+
+def night(svg):
+    """整张图翻成夜里的蓝图：亮的压暗，暗的提亮，颜色收一点饱和度。"""
+    def conv(m):
+        h = m.group(1)
+        if len(h) == 3:
+            h = "".join(c * 2 for c in h)
+        rgb = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        hue, light, sat = colorsys.rgb_to_hls(*rgb)
+        light = 0.105 + 0.76 * (1 - light)
+        if sat < 0.12:
+            hue, sat = 0.56, 0.14
+        sat *= 0.62
+        return "#" + "".join(f"{round(c * 255):02x}" for c in colorsys.hls_to_rgb(hue, light, sat))
+    return re.sub(r"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-zA-Z])", conv, svg)
 
 
 class Map:
@@ -71,9 +88,9 @@ class Map:
                 '<pattern id="rain" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">'
                 '<line x1="0" y1="0" x2="0" y2="6" stroke="#7aa7d6" stroke-width="1.2"/></pattern></defs>'
                 f'<rect width="100%" height="100%" fill="#ffffff"/>')
-        t = (f'<text x="30" y="42" font-size="26" font-weight="bold" font-family="{FONT}" fill="#111">{self.title}</text>'
+        t = (f'<text x="30" y="42" font-size="26" letter-spacing="2" font-family="{TITLE_FONT}" fill="#111">{self.title}</text>'
              f'<text x="30" y="68" font-size="14" font-family="{FONT}" fill="#777">{self.sub}</text>')
-        return head + t + "".join(self.items) + "".join(self.mid) + "".join(self.top) + "</svg>"
+        return night(head + t + "".join(self.items) + "".join(self.mid) + "".join(self.top) + "</svg>")
 
 
 def legend_door(m, x, y):
@@ -144,7 +161,7 @@ def map01():
     m.lines(30, 740, [
         "· 全程底噪：东头锅炉的轰鸣，越往东越响；日光灯的嗡嗡声。",
         "· 警卫室的监视器只拍走廊东段（交界处那台摄像头朝东）。",
-        "· 老楼地面以上早已封闭，只剩地下一层在用。房间在南北两侧的分布照剧本“地下室平面”表。",
+        "· 老楼地面以上早已封闭，只剩地下一层在用。房间在南北两侧的分布为示意。",
     ], 14)
     return m
 
@@ -172,7 +189,7 @@ def map05():
     m.text(930, 850, "双开铁门（带小窗）→ 室外雨棚：黄灯、公用电话", 13, "#2c6fbb", anchor="end")
     # 解剖区
     m.rect(330, 90, 600, 330, fill="#f7f1f1", stroke="#8e3b3b", sw=4)
-    m.text(945, 112, "← 解剖区（红框）：只有一扇门通走廊", 14, "#8e3b3b", anchor="start", weight="bold")
+    m.text(945, 112, "← 解剖区：只有一扇门通走廊", 14, "#8e3b3b", anchor="start", weight="bold")
     m.room(330, 200, 330, 220, "解剖室", None, fill="#fff5ef", ny=250)
     m.text(495, 272, "1930 年代老教学解剖室，29°C，满屋水汽", 12, "#555")
     m.door(460, 420, 510, 420)
@@ -190,16 +207,9 @@ def map05():
     # 冷藏间
     m.room(660, 200, 270, 220, "冷藏间", "四格抽屉冷柜（2 号格）\n圆盘温度记录仪", fill="#e8f1f8")
     m.door(660, 300, 660, 350)
-    # 短过道 + 三间
-    m.rect(330, 160, 600, 40, fill="#f3f3f3", sw=2)
-    m.text(780, 186, "短过道", 13, "#666")
+    # 储藏室
+    m.room(330, 90, 600, 110, "储藏室", "相纸、灯泡、心电图车；架子上一箱箱胶片", fill="#f3f3f3")
     m.door(560, 200, 610, 200)
-    m.room(330, 90, 200, 70, "X 光间", "移动 X 光机", size=16, sub_size=11)
-    m.room(530, 90, 200, 70, "暗房", "门外“使用中”红灯", size=16, sub_size=11, fill="#f6dede")
-    m.room(730, 90, 200, 70, "储藏室", "相纸、灯泡、心电图车", size=16, sub_size=11)
-    m.door(410, 160, 450, 160)
-    m.door(610, 160, 650, 160)
-    m.door(810, 160, 850, 160)
     # 办公室
     m.room(520, 480, 240, 130, "办公室", "伊芙琳退休前的办公室\n绿罩台灯、钥匙板、铁皮柜", fill="#fff8e7")
     m.door(610, 480, 660, 480)
@@ -209,7 +219,7 @@ def map05():
     legend_door(m, 30, 640)
     m.lines(30, 680, [
         "· 进入顺序：办公室 → 走廊 → 解剖区木门 → 解剖室；",
-        "  解剖室有两扇内门：一扇通冷藏间，一扇通短过道（X 光间、暗房、储藏室）。",
+        "  解剖室有两扇内门：一扇通冷藏间，一扇通储藏室。",
         "· 戴尔会从装卸平台那头进来；电梯要钥匙，楼梯间被封，",
         "  所以这层楼对外只剩装卸平台一个口子。",
     ], 14)
@@ -313,7 +323,7 @@ def map04():
     m.rect(480, 120, 440, 180, fill="url(#rain)", stroke=WALL, sw=3)
     m.text(700, 205, "天井（露天，淋雨）", 20, weight="bold")
     m.text(700, 228, "去灶间、值房都要穿过这里", 13, "#555")
-    m.room(920, 120, 280, 180, "值房", "板床、寄柩簿、油灯\n更鼓", fill="#fff")
+    m.room(920, 120, 280, 180, "值房", "板床、寄柩簿、油灯\n一罐蝉蜕", fill="#fff")
     m.door(480, 190, 480, 240)
     m.door(920, 190, 920, 240)
     # 卞伯
@@ -366,7 +376,7 @@ def map04():
     m.text(700, 852, "门外雨里跪着栖真观的道士和监院", 13, "#555")
     m.line(1200, 640, 1240, 600, color="#6d4c41", sw=4)
     m.line(1212, 650, 1252, 610, color="#6d4c41", sw=4)
-    m.lines(1212, 690, ["东边屋檐：梯子靠墙，", "从这里上屋顶", "（第四幕才上得去）"], 12, "#333")
+    m.lines(1212, 690, ["东边屋檐外的梯子：", "云游道士从这里上屋顶。", "余七走正堂的天窗"], 12, "#333")
     legend_door(m, 30, 890)
     m.rect(140, 878, 40, 20, fill="#f5efe2", stroke="none")
     m.text(186, 893, "有檐，走动不淋雨", 13, anchor="start")
@@ -379,7 +389,7 @@ def map04():
 # ---------------------------------------------------------------- 06 隔离
 def map06():
     m = Map(1400, 900, "《隔离》锡达福克县立医院 · 地下一层",
-            "示意图，不按比例。剧本只定了：八间都在一条 L 形走廊上，解剖间在拐角，走廊尽头是机电走廊的铁门。其余房间的先后顺序为示意。")
+            "示意图，不按比例。剧本只定了：房间都在一条 L 形走廊上，解剖间在拐角，走廊尽头是机电走廊的铁门。其余房间的先后顺序为示意。")
     m.compass(1340, 110)
     # 走廊
     m.rect(120, 380, 920, 60, fill="#f1ede2")
@@ -392,9 +402,9 @@ def map06():
     m.rect(1000, 792, 20, 16, fill="#cfe3f0", sw=1)
     m.callout(1020, 800, 1130, 790, "铁门（锁），带 20 厘米观察窗")
     m.rect(975, 700, 10, 40, fill="#c9a27e", sw=1)
-    m.callout(975, 720, 900, 720, "文件架（锅炉日志、地漏记录、虫害台账）", anchor="end")
-    m.rect(900, 816, 220, 30, fill="#fde3c8", stroke="#d9822b", sw=1, dash="4,4")
-    m.text(1010, 837, "铁门后：焚化炉前室", 12, "#a04f00")
+    m.callout(975, 720, 900, 720, "登记簿（锅炉、地漏、虫害防治）", anchor="end")
+    m.rect(860, 816, 300, 30, fill="#fde3c8", stroke="#d9822b", sw=1, dash="4,4")
+    m.text(1010, 837, "铁门后：焚化炉前室（1961 年以前是 B1-7）", 12, "#a04f00")
     # 解剖间（拐角）
     m.room(1040, 160, 280, 280, "隔离解剖间", "全层唯一的负压房间", fill="#e5f0fb", ny=250)
     m.lines(1060, 300, ["· 层流罩、不锈钢台", "· 白板（证据墙）、电钟", "· 对讲面板 1–7 号线", "· 脚踏口述录音机"], 12, "#333")
@@ -408,19 +418,13 @@ def map06():
     # 北侧房间
     m.room(120, 200, 300, 180, "病理医生办公室", "电话、对讲机主机（1–7）\n档案柜、气动管道站\n九寸监视器（四个画面）", fill="#fff8e7", size=17)
     m.door(240, 380, 290, 380)
-    m.room(420, 200, 300, 180, "标本与试剂室", "显微镜、离心机\n凝固计时仪、试剂冰箱", size=17)
+    m.room(420, 200, 300, 180, "标本与试剂室", "显微镜、加热板\n试剂冰箱、秒表", size=17)
     m.door(540, 380, 590, 380)
     m.room(720, 200, 260, 180, "冷藏间", "四格冷柜\n一排带锁遗物柜", fill="#e8f1f8", size=17)
     m.door(830, 380, 880, 380)
-    # 南侧
-    m.room(260, 440, 300, 160, "暗房与观片间", "观片灯 + 红色安全灯", fill="#f6dede", size=17)
-    m.door(380, 440, 430, 440)
-    m.room(560, 440, 300, 160, "污物与器械间", "高压灭菌器、红袋黑袋\n锐器桶", size=17)
-    m.door(680, 440, 730, 440)
     legend_door(m, 30, 680)
     m.lines(30, 720, [
-        "· 主角穿着防护服，按规程只能待在解剖间；",
-        "  走出前室去任何一间屋都算违规（不惩罚，只是压力）。",
+        "· 按规程只能待在解剖间。每开一道门，机电间都看得见。",
         "· 楼上的人最多只能下到机电走廊那道铁门。",
         "· 东西从传递窗送出去，由走廊这边的人接走；",
         "  谁来接由玩家决定。",
