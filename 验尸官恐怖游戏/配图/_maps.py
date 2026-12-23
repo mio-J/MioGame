@@ -1,11 +1,14 @@
 """按剧本里的方位描写画示意平面图，输出 SVG，再用 Chrome 截成 PNG。"""
-import colorsys, os, re, subprocess, sys
+import colorsys, os, pathlib, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+CHROME = os.environ.get("CHROME") or next(
+    (p for p in (r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome") if os.path.exists(p)),
+    "chrome")
 
 FONT = "Microsoft YaHei, PingFang SC, sans-serif"
-TITLE_FONT = "Noto Serif SC, Source Han Serif SC, SimSun, serif"
+TITLE_FONT = "Noto Serif SC, Source Han Serif SC, SimSun, Songti SC, serif"
 WALL = "#3a3a3a"
 
 
@@ -432,7 +435,100 @@ def map06():
     return m
 
 
+# ---------------------------------------------------------------- 新剧本：起死回生之夜
+def map_qisi():
+    m = Map(1500, 1270, "《起死回生之夜》森林里的老宅 · 一层和地下室",
+            "示意图，不按比例。房间位置随时可改：编辑本函数，再运行 python3 _maps.py 地图-起死回生之夜")
+    m.compass(1440, 150)
+    wood, red = "#d9c6a5", "#c0392b"
+
+    # ---------- 一层
+    m.text(60, 116, "一层", 18, anchor="start", weight="bold")
+    # 北侧一排
+    m.room(60, 130, 300, 230, "餐厅", "长餐桌，摆好了餐具")
+    m.room(360, 130, 240, 230, "厨房", "刀具、冰柜")
+    m.room(600, 130, 280, 230, "书房", "凶手的病历、旧文件")
+    m.room(880, 130, 480, 230, "主卧", "病床、吊瓶\n凶手生病后住在这里")
+    m.door(360, 220, 360, 270)
+    # 长廊
+    m.rect(60, 360, 1180, 80, fill="#f3f3ee")
+    m.text(650, 405, "长廊：花瓶、挂画，体现主人的品味", 14, "#555")
+    for x in (120, 300, 620, 880, 1160):
+        m.circle(x, 371, 7, fill="#cfe3f0", sw=1)
+    for x in (450, 700, 960, 1190):
+        m.circle(x, 429, 7, fill="#cfe3f0", sw=1)
+    for x in (180, 450, 700, 1000):
+        m.door(x, 360, x + 50, 360)
+    # 南侧一排
+    m.rect(60, 440, 460, 250, fill="#fff8e7")
+    m.room(520, 440, 140, 250, "厕所", "小厕所", size=18)
+    m.room(660, 440, 340, 250, "侧卧", "")
+    m.room(1000, 440, 240, 250, "楼梯", "上二楼\n（封死，去不了）", size=18, dash="8,6")
+    for x in (565, 780):
+        m.door(x, 440, x + 50, 440)
+    m.door(1090, 440, 1140, 440, color="#999")
+    # 地下室楼梯（长廊尽头）
+    m.rect(1240, 360, 120, 330, fill="#ececec")
+    m.text(1300, 404, "地下室楼梯", 15, weight="bold")
+    m.text(1300, 426, "门锁着", 13, "#555")
+    for y in range(480, 680, 20):
+        m.line(1256, y, 1344, y, sw=1)
+    m.door(1240, 375, 1240, 425, color=red)
+
+    # 客厅和里面的东西
+    m.text(290, 482, "客厅", 20, weight="bold")
+    m.text(290, 504, "第一关：门锁密码", 13, "#555")
+    m.door(270, 440, 330, 440, color=red)
+    m.text(300, 460, "密码门（8 位）", 12, "#8e2a1f")
+    m.circle(180, 452, 9, fill="#fff", sw=2)
+    m.text(180, 480, "挂钟", 12, "#444")
+    m.line(390, 444, 450, 444, color="#a08060", sw=5)
+    m.text(420, 466, "剪报", 12, "#444")
+    m.rect(78, 470, 40, 160, fill=wood, sw=2, rx=6)
+    m.text(98, 555, "沙发", 13)
+    m.circle(110, 605, 4, fill="#f2c94c", stroke="#8a6d1f", sw=1)
+    m.callout(110, 605, 150, 640, "耳环", 12)
+    m.rect(78, 640, 40, 34, fill="#dddddd", sw=2, rx=3)
+    m.text(98, 662, "座机", 12)
+    m.rect(240, 545, 100, 60, fill="#e8d9c0", sw=2, rx=4)
+    m.text(290, 572, "桌子", 13)
+    m.text(290, 592, "立牌·压力板", 11, "#555")
+    m.rect(478, 480, 30, 160, fill=wood, sw=2, rx=3)
+    m.text(493, 562, "柜", 13)
+    m.callout(478, 600, 420, 640, "两个抽屉", 12, anchor="end")
+    m.door(260, 690, 330, 690)
+    m.rect(220, 690, 150, 50, fill="#e6e6e6", sw=1, dash="4,4")
+    m.text(295, 720, "门廊", 13, "#555")
+    m.text(295, 770, "↑ 从森林小路进来", 13, "#555")
+
+    # ---------- 地下室
+    m.text(60, 826, "地下室", 18, anchor="start", weight="bold")
+    m.line(1300, 700, 1300, 832, color="#888", sw=2, dash="6,5", arrow=True)
+    m.room(60, 840, 380, 260, "监控室", "凶手在这里看着你")
+    m.room(440, 840, 560, 260, "最后的机关房", "第一轮结尾：小哥死在这里", fill="#fbe6d4")
+    m.room(1000, 840, 240, 260, "杂物角", "女人醒来后躲在这里")
+    m.rect(1240, 840, 120, 260, fill="#ececec")
+    m.text(1300, 870, "楼梯", 15, weight="bold")
+    for y in range(900, 1090, 20):
+        m.line(1256, y, 1344, y, sw=1)
+    m.door(440, 950, 440, 1000)
+    m.door(1000, 950, 1000, 1010, color="#999")
+    m.door(1240, 1000, 1240, 1050)
+
+    # ---------- 说明
+    legend_door(m, 60, 1138)
+    m.door(140, 1138, 170, 1138, color=red)
+    m.text(178, 1143, "锁着的门", 13, anchor="start")
+    m.lines(60, 1180, [
+        "· 已定：客厅（第一关）、长廊、厕所；还要有厨房、书房、主卧、侧卧、地下室，里面放什么还没定。",
+        "· 暂定（还没确认）：餐厅、通二楼的楼梯（封死）、地下室里的监控室、最后的机关房、杂物角。",
+        "· 客厅里能碰的东西：大门、剪报、挂钟、座机、沙发缝里的耳环、两个抽屉；桌子上是蛋糕和“外卖放这”的立牌。",
+    ], 14, gap=24)
+    return m
+
+
 MAPS = {
+    "地图-起死回生之夜": map_qisi,
     "地图-01-樱桃红": map01,
     "地图-04-尸解": map04,
     "地图-05-拉撒路": map05,
@@ -452,6 +548,6 @@ if __name__ == "__main__":
             f.write(m.svg())
         subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars",
                         f"--window-size={m.w},{m.h}", "--force-device-scale-factor=1",
-                        f"--screenshot={png}", "file:///" + svg.replace("\\", "/")],
+                        f"--screenshot={png}", pathlib.Path(svg).as_uri()],
                        check=True, capture_output=True)
         print("ok", png)
