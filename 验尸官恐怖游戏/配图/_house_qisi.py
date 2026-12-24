@@ -614,7 +614,7 @@ def basement(o):
     for x, y, d in ((0.8, 12.15, 0.72), (1.65, 12.25, 0.62)):
         crate(o, x, y, d)
         t(o, x + d / 2, y + d / 2, "木箱")
-    room(o, 1.45, 10.85, "杂物间", None, "女人躲在这里", F_ROOM_S)
+    room(o, 1.45, 10.95, "杂物间", size=F_ROOM_S)
 
     # ---- 前室
     flight(o, 8.6, 12.0, 5.0, 6.05)
